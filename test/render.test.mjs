@@ -270,72 +270,51 @@ await act(async () => {
 assert.ok(releases.includes('watch'), 'roster watch released on unmount')
 assert.ok(releases.includes('observe'), 'observation released on unmount')
 
-// ── header shadow: open button hands the exact job to the panel ────────────
-const header = registrations.find((entry) => entry.name === 'conversation.session.header.actions')
-assert.ok(header !== undefined, 'session-header job list shadow registered')
-assert.equal(header.id, 'job-list')
-assert.equal(header.priority, -1, 'the shadow wins over the shipped entry')
-const headerInjected = header.inject()
-assert.equal(headerInjected.focusState, focus, 'the header and the panel share the focus store')
+// ── Session panel row action: open button hands the exact job to the panel ──
+const rowAction = registrations.find((entry) => entry.name === 'conversation.session.panel.activity.item.actions')
+assert.ok(rowAction !== undefined, 'background-jobs row action registered')
+assert.equal(rowAction.key, 'background-jobs')
+const rowActionInjected = rowAction.inject()
+assert.equal(rowActionInjected.focusState, focus, 'the row action and the panel share the focus store')
 
-const headerContainer = document.createElement('div')
-document.body.appendChild(headerContainer)
-const headerRoot = createRoot(headerContainer)
+const actionContainer = document.createElement('div')
+document.body.appendChild(actionContainer)
+const actionRoot = createRoot(actionContainer)
+const dismissCalls = []
 await act(async () => {
-  headerRoot.render(React.createElement(header.component, { ...headerInjected, t, sessionId }))
+  actionRoot.render(React.createElement(rowAction.component, {
+    ...rowActionInjected,
+    t,
+    sessionId,
+    itemId: 'pwsh-done',
+    status: 'done',
+    dismissOverlay: () => dismissCalls.push('dismiss'),
+  }))
 })
 await act(async () => {
   await Promise.resolve()
 })
 
-const trigger = headerContainer.querySelector('.Ag-ohG_trigger')
-assert.ok(trigger !== null, 'job trigger renders in the session header')
-await act(async () => {
-  trigger.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
-})
-let menu = document.querySelector('.Ag-ohG_menu')
-assert.ok(menu !== null, 'job popover renders in a body portal')
-assert.match(menu.textContent, /Run the demo job/)
-
-const liveLine = [...menu.querySelectorAll('.Ag-ohG_rowLine')].find((line) => line.textContent.includes('Run the demo job'))
-assert.ok(liveLine !== undefined)
-const liveRowButton = liveLine.querySelector('.Ag-ohG_row')
-assert.ok(liveRowButton !== null)
-await act(async () => {
-  liveRowButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
-})
-const inlineTerminal = document.querySelector('.dsjjt_menuTerminal')
-assert.ok(inlineTerminal !== null, 'expanding a row renders the inline retained output')
-assert.match(inlineTerminal.textContent, /hello from job/)
-assert.match(inlineTerminal.textContent, /progress 2/)
-
-const settledToggle = menu.querySelector('.Ag-ohG_sectionToggle')
-assert.ok(settledToggle !== null, 'finished section toggle renders')
-await act(async () => {
-  settledToggle.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
-})
-menu = document.querySelector('.Ag-ohG_menu')
-const settledLine = [...menu.querySelectorAll('.Ag-ohG_rowLine')].find((line) => line.textContent.includes('Finished demo job'))
-assert.ok(settledLine !== undefined, 'finished job row expands')
-const openButton = settledLine.querySelector('.dsjjt_open')
-assert.ok(openButton !== null, 'open button sits in the finished job row')
+const openButton = actionContainer.querySelector('.dshjt_openJob')
+assert.ok(openButton !== null, 'open button renders for a background-job row')
 assert.equal(openButton.getAttribute('aria-label'), '在后台任务面板中打开 Finished demo job')
+assert.equal(openButton.getAttribute('title'), '在后台任务面板中打开')
 
 await act(async () => {
   openButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
 })
 assert.ok(selectPanelCalls.includes('jobs'), 'open selects the jobs panel')
+assert.deepEqual(dismissCalls, ['dismiss'], 'open closes the Session panel overlay')
 assert.deepEqual(
   { sessionId: focus.getSnapshot()?.sessionId, jobId: focus.getSnapshot()?.jobId },
   { sessionId, jobId: 'pwsh-done' },
   'open hands the exact finished job to the panel',
 )
-assert.equal(document.querySelector('.Ag-ohG_menu'), null, 'open closes the popover')
 
 await act(async () => {
-  headerRoot.unmount()
+  actionRoot.unmount()
 })
-headerContainer.remove()
+actionContainer.remove()
 
 // The panel consumes the handoff and selects the finished job instead of the
 // first live job its default selection would otherwise choose.

@@ -64,9 +64,6 @@ const {
   statusName,
   dotState,
   terminalFontFamily,
-  headerOrder,
-  isObservableJob,
-  headerDotState,
   focus,
   copy,
   DEFAULT_SGR,
@@ -277,19 +274,6 @@ assert.equal(dotState('completed'), 'completed')
 assert.equal(dotState('failed'), 'failed')
 assert.equal(dotState('killed'), 'idle')
 
-assert.equal(headerDotState('running'), 'ongoing')
-assert.equal(headerDotState('stopping'), 'warning')
-assert.equal(headerDotState('killed'), 'warning')
-assert.equal(headerDotState('completed'), 'done')
-assert.equal(headerDotState('failed'), 'error')
-assert.equal(isObservableJob({ status: 'running', output: { total: 0 } }), true)
-assert.equal(isObservableJob({ status: 'completed', output: { total: 0 } }), false)
-assert.equal(isObservableJob({ status: 'completed', output: { total: 12 } }), true)
-assert.deepEqual(
-  headerOrder([doneEarly, liveLate, doneLate, liveEarly]).map((job) => job.id),
-  ['a', 'b', 'd', 'c'],
-)
-
 focus.open('session-x', 'job-y')
 assert.equal(focus.getSnapshot().sessionId, 'session-x')
 assert.equal(focus.getSnapshot().jobId, 'job-y')
@@ -424,16 +408,20 @@ assert.equal(typeof injected.themeState.getSnapshot, 'function')
 assert.equal(typeof injected.focusState.getSnapshot, 'function')
 assert.equal(injected.lastSession.id, 'session-1', 'the last watched Session is remembered')
 
-const headerRegistration = registrations.find((entry) => entry.name === 'conversation.session.header.actions')
-assert.ok(headerRegistration !== undefined, 'the session-header job list is shadowed')
-assert.equal(headerRegistration.id, 'job-list')
-assert.equal(headerRegistration.order, 20)
-assert.equal(headerRegistration.priority, -1, 'a lower priority replaces the shipped entry')
-assert.equal(typeof headerRegistration.component, 'function')
-const headerInjected = headerRegistration.inject()
-assert.equal(typeof headerInjected.killJob, 'function')
-assert.equal(typeof headerInjected.focusState.open, 'function')
-assert.equal(typeof headerInjected.openPanel, 'function')
+assert.equal(
+  registrations.some((entry) => entry.name === 'conversation.session.header.actions'),
+  false,
+  'the retired session-header job-list shadow is no longer registered',
+)
+const rowActionRegistration = registrations.find((entry) => entry.name === 'conversation.session.panel.activity.item.actions')
+assert.ok(rowActionRegistration !== undefined, 'the background-jobs row action is registered')
+assert.equal(rowActionRegistration.key, 'background-jobs')
+assert.equal(rowActionRegistration.locale, 'jobTerminal')
+assert.equal(typeof rowActionRegistration.component, 'function')
+const rowActionInjected = rowActionRegistration.inject()
+assert.equal(typeof rowActionInjected.focusState.open, 'function')
+assert.equal(typeof rowActionInjected.openPanel, 'function')
+assert.equal(typeof rowActionInjected.jobsState.getSnapshot, 'function')
 
 const panelRegistration = registrations.find((entry) => entry.name === 'sidebar.panellist')
 assert.ok(panelRegistration !== undefined, 'the sidebar entry is registered')
@@ -475,9 +463,8 @@ assert.equal(status.active, true)
 assert.equal(status.panelId, 'jobs')
 assert.equal(status.sidebarEntry, true)
 assert.equal(status.mainPanel, true)
-assert.equal(status.headerShadow, true)
-assert.equal(status.headerEntries, 1, 'the shadow replaces the shipped cell instead of adding a duplicate')
-assert.equal(status.headerPriority, -1)
+assert.equal(status.jobRowAction, true)
+assert.equal(status.jobRowActionEntries, 1)
 assert.equal(status.openButton, true)
 assert.equal(status.lastSession, 'session-1')
 assert.equal(status.currentSession, 'session-1')

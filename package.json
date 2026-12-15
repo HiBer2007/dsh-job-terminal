@@ -1,9 +1,9 @@
 {
   "name": "@local/dsh-job-terminal",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "Left-sidebar background-job panel with a live terminal-style output view, status, follow, copy, and stop controls.",
+  "description": "Left-sidebar background-job panel with a live terminal-style output view, plus an open-in-panel control on the Session panel's Background jobs rows.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -40,6 +40,9 @@
         "@deepseek-ai/dsh-client-ui-theme"
       ]
     }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
   },
   "scripts": {
     "test": "node test/job-terminal.test.mjs",

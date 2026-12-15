@@ -4,17 +4,19 @@
 `run_in_background` 任务，实时滚动显示所选任务的输出，并提供状态、耗时、进度、
 两段式终止、复制输出、自动跟随/暂停跟随和跳到最新。
 
-同时在**会话标题旁的内置后台任务弹层**里，每个任务行（运行中和已结束都一样）的
-停止按钮旁边新增一个「在后台任务面板中打开」按钮：点击会选中该任务所属会话、打开
-左侧栏面板并精确定位到这一条任务（不是默认的首个运行中任务）。
+同时在**会话面板内置的「后台任务」活动**里，每个任务行（运行中和已结束都一样）的
+行尾新增一个「在后台任务面板中打开」按钮：点击会选中该任务所属会话、打开左侧栏面板
+并精确定位到这一条任务（不是默认的首个运行中任务）。
 
-该改动注册在 profile bundle 的 session-scoped header 插槽上，**不依赖任何 Agent
-preset 的 composition**，所以默认、创造等所有预设、所有会话都生效。
+该改动注册在 profile bundle 的 session-scoped
+`conversation.session.panel.activity.item.actions` 插槽（key `background-jobs`）上，
+**不依赖任何 Agent preset 的 composition**，所以默认、创造等所有预设、所有会话都生效。
 
 - 包名：`@local/dsh-job-terminal`
 - 源码目录：`C:\Users\HiBer2007\dsh-plugins\dsh-job-terminal`
-- 依赖：DSH 0.2.1（`@deepseek-ai/dsh-api-job-controller` 提供的 Client
-  `jobs` 服务、`@deepseek-ai/dsh-client-ui-session`、`@deepseek-ai/dsh-client-ui-theme`）
+- 依赖：DSH 0.3.0-rc.2（`@deepseek-ai/dsh-api-job-controller` 提供的 Client
+  `jobs` 服务、`@deepseek-ai/dsh-client-ui-session-panel` 的活动行插槽、
+  `@deepseek-ai/dsh-client-ui-session`、`@deepseek-ai/dsh-client-ui-theme`）
 
 ## 使用
 
@@ -26,22 +28,21 @@ preset 的 composition**，所以默认、创造等所有预设、所有会话�
    「跳到最新」。
 5. 运行中的任务行右侧有停止按钮：第一次点击进入待确认（红色闪烁），3 秒内再次
    点击才会真正停止；列表底部会给出确认提示。停止失败会在同一位置显示。
-6. 会话标题旁有一个「N 个后台任务」入口，展开后每个任务行在停止/箭头旁都有一个
-   终端图标的「打开」按钮：点击直接打开左侧栏面板并选中该任务。
+6. 打开右侧「会话面板」→「后台任务」活动；每个任务行行尾都有一个终端图标的「打开」
+   按钮：点击直接打开左侧栏面板并选中该任务。
 
 页面顶部显示运行中/已结束数量；任务行显示状态点、标签、已运行时长、类型、状态以及
 （有的话）进度行。输出区标题显示类型、状态、终止原因/退出码与进度，提供「复制输出」；
 输出区底部显示当前视图已加载的字节数、跟随状态与「跳到最新」。字节数取自前端已
 收到的观测文本（UTF-8 编码），而不是任务 ring 的过期投影，所以会随输出实时增长。
 
-### 会话标题旁的任务弹层
+### 会话面板的任务行
 
-内置 `ui-jobs` 的会话标题弹层被本插件**同 id（`job-list`）、同 order（20）、更低
-priority（-1）** 遮蔽并完整复刻：触发计数与状态点、运行中/已结束分节、展开保留输出、
-两段式停止、清空已结束都保留；每个任务行额外加一个「打开」按钮，把该行精确交给左侧栏
-面板。这个注册在 profile bundle 的 session-scoped `conversation.session.header.actions`
-插槽上，因此**所有会话、所有 Agent 预设（默认、创造等）都渲染这一版**，不依赖任何
-preset 的 composition。
+DSH 0.3 把内置后台任务列表从会话标题弹层移到了会话面板的 `background-jobs` 活动
+（由 `ui-session-panel` 渲染）。本插件**不再遮蔽内置组件**，只通过该活动的行尾
+插槽 `conversation.session.panel.activity.item.actions` 增加一个「打开」按钮；任务
+行的状态、耗时、展开输出、两段式停止、清空和排序仍由内置活动负责，因此 DSH 后续调整
+显示时不会再与插件复刻冲突。
 
 打开按钮的行为：`focusStore.open(sessionId, jobId)` → `ctx.layout.selectPanel('jobs')`；
 面板的 focus effect 消费这个一次性 handoff，切到对应会话并选中该任务，同时阻止
@@ -84,7 +85,7 @@ stdout/stderr 管道，输出进入每个任务自己的有界 ring；任务启�
 | 文件 | 作用 |
 |---|---|
 | `index.js` | Host 半边：空实现（面板是纯 Client UI，Host 资源由 job controller 提供） |
-| `client.js` | 浏览器半边：侧栏图标、主面板、会话标题弹层遮蔽（含「打开」按钮）、ANSI 终端渲染、跟随/复制/终止、只读自检 provider |
+| `client.js` | 浏览器半边：侧栏图标、主面板、会话面板任务行的「打开」按钮、ANSI 终端渲染、跟随/复制/终止、只读自检 provider |
 | `cordis.patch.yml` | 插入 `job-terminal` 这一 Host row |
 | `locale/zh.json`、`locale/en.json` | 插件管理器的标题与描述 |
 | `icon.svg` | 侧栏/插件列表图标（原创，currentColor） |
@@ -97,7 +98,8 @@ provider `JobTerminal`，方法 `status`（无输入）：
 
 ```json
 { "active": true, "panelId": "jobs", "currentSession": "…", "activePanel": null,
-  "sidebarEntry": true, "mainPanel": true, "watchedSessions": 0, "localeNamespace": "jobTerminal" }
+  "sidebarEntry": true, "mainPanel": true, "jobRowAction": true,
+  "watchedSessions": 0, "localeNamespace": "jobTerminal" }
 ```
 
 它只读地报告激活状态、当前会话、当前面板和已打开的 roster 流数量，不会修改运行时。
