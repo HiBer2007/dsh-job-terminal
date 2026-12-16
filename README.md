@@ -148,3 +148,14 @@ provider `JobTerminal`，方法 `status`（无输入）：
   需要按新实现重新同步这里的复刻（触发计数、分节、展开、停止、清空、无障碍）。
 - 与本会话无关的会话也能被查看，这是 job controller 的会话授权模型（按传入的
   sessionId 做 owner fence），不是本插件额外扩大了权限。
+
+## 许可证
+
+本项目采用 **OH IT'S HiBer'S SHIT 私有许可证（OIHS）版本 1.1**。OIHS 是私有、源码可用的许可证，不是开源许可证，不向公众授予使用许可。
+
+除 OIHS 1.1 明确允许的情形外，任何使用均须取得单独的书面 OIHS-UAL；商业使用须取得明确允许商业使用的 UAL。官方发布的二进制发行文件可无需 UAL 用于非商业用途。贡献受 OIHS-CLA 管辖（参见 https://github.com/HiBer2007/OIHS）。
+
+- 英文正式文本：[LICENSE](LICENSE)
+- 中文译本：[LICENSE.CN](LICENSE.CN)
+
+SPDX-License-Identifier: LicenseRef-OIHS-1.1
